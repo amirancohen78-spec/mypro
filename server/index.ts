@@ -409,49 +409,52 @@ app.get('/api/titles-batch', async (req: express.Request, res: express.Response)
 });
 // 7. שליפת שחקנים ראשיים ובמאים עבור כותר (עם Cache ל-24 שעות)
 app.get('/api/cast/:id', async (req: express.Request, res: express.Response) => {
-    const titleId = req.params.id;
-    const cacheKey = `cast:${titleId}`;
+    const rawId = String(req.params.id);
+    const isTv = rawId.startsWith('2000000');
+    const cleanId = rawId.replace(/^(1000000|2000000)/, '');
+    const mediaType = isTv ? 'tv' : 'movie';
 
+    const cacheKey = `tmdb_cast_v2:${mediaType}:${cleanId}`;
     const cached = getFromCache<any[]>(cacheKey);
-    if (cached) {
+    if (cached && cached.length > 0) {
         res.json(cached);
         return;
     }
 
     try {
-        console.log(`[API CALL] פונה ל-Watchmode עבור שחקנים: ${cacheKey}`);
-
-        const url = new URL(`/v1/title/${titleId}/cast-crew/`, BASE_URL);
-        url.searchParams.set('apiKey', API_KEY);
+        const url = new URL(`${TMDB_BASE}/${mediaType}/${cleanId}/credits`);
+        url.searchParams.set('api_key', TMDB_KEY);
+        url.searchParams.set('language', 'en-US');
 
         const response = await fetch(url);
         const data = await response.json();
+        const castList = Array.isArray(data.cast) ? data.cast : new Array();
 
-        // מסננים עד 8 שחקנים/במאים ראשיים ללא כפילויות
-        const rawList = Array.isArray(data) ? data : [];
-        const seen = new Set<number>();
-        const topCast = rawList
-            .filter((person: any) => {
-                if (!person.person_id || seen.has(person.person_id)) return false;
-                seen.add(person.person_id);
-                return true;
-            })
-            .slice(0, 8)
-            .map((person: any) => ({
-                id: person.person_id,
-                name: person.full_name,
-                role: person.role || person.type,
-                type: person.type,
-                headshot: person.headshot_url || '',
-            }));
+        const topCast = castList
+            .filter((person: any) => person.profile_path)
+            .slice(0, 10)
+            .map((person: any) => {
+                const imgUrl = `${TMDB_IMG}${person.profile_path}`;
+                return {
+                    id: person.id,
+                    name: person.name,
+                    role: person.character || 'שחקן/ית',
+                    type: 'Cast',
+                    headshot: imgUrl,
+                    headshot_url: imgUrl
+                };
+            });
 
-        saveToCache(cacheKey, topCast);
+        if (topCast.length > 0) {
+            saveToCache(cacheKey, topCast);
+        }
         res.json(topCast);
     } catch (err) {
-        console.error('Cast fetch error:', err);
-        res.json([]);
+        console.error('TMDB cast error:', err);
+        res.json(new Array());
     }
 });
+
 
 const GEMINI_API_KEY = process.env.GEMINI_API_KEY || '';
 const GEMINI_BASE = ['https://', 'generativelanguage.', 'googleapis.com'].join('');
