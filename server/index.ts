@@ -6,7 +6,7 @@ dotenv.config({ path: path.resolve(__dirname, '.env') });
 import { GoogleGenAI } from '@google/genai';
 
 const app = express();
-const PORT = 5000;
+const PORT = Number(process.env.PORT) || 5000;
 const API_KEY = process.env.WATCHMODE_API_KEY || '';
 const BASE_URL = ['https://', 'api.', 'watchmode.com'].join('');
 
