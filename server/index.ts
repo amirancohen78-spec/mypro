@@ -122,93 +122,123 @@ app.use((req, res, next) => {
 const FALLBACK_POPULAR_TITLES = [
     {
         id: 3173903,
+        name: 'Stranger Things',
         title: 'Stranger Things',
         year: 2016,
         type: 'tv_series',
         us_rating: 'TV-14',
         user_rating: 8.7,
+        image_url: 'https://watchmode.com',
         poster: 'https://watchmode.com',
-        plot_overview: 'כאשר נער צעיר נעלם בעיירה קטנה באינדיאנה, חבריו ומשפחתו מגלים ניסויים סודיים, כוחות על-טבעיים וילדה מסתורית.',
+        il_sources: ['Netflix'],
+        genre_ids: [7, 17],
+        plot_overview: 'היעלמות של נער בעיירה קטנה חושפת ניסויים סודיים וכוחות על-טבעיים.',
         sources: [{ name: 'Netflix', type: 'sub', region: 'IL', web_url: 'https://netflix.com' }]
-    },
-    {
-        id: 3102910,
-        title: 'Breaking Bad',
-        year: 2008,
-        type: 'tv_series',
-        us_rating: 'TV-MA',
-        user_rating: 9.5,
-        poster: 'https://watchmode.com',
-        plot_overview: 'מורה לכימיה בתיכון המאובחן כחולה סופני חובר לתלמיד לשעבר כדי לייצר ולהפיץ קריסטל מת׳ ולהבטיח את עתיד משפחתו.',
-        sources: [{ name: 'Netflix', type: 'sub', region: 'IL', web_url: 'https://netflix.com' }]
-    },
-    {
-        id: 3222634,
-        title: 'Maxton Hall: The World Between Us',
-        year: 2024,
-        type: 'tv_series',
-        us_rating: 'TV-14',
-        user_rating: 7.7,
-        poster: 'https://watchmode.com',
-        plot_overview: 'תלמידה מבריקה בבית ספר פרטי יוקרתי נחשפת בטעות לסוד נפיץ שמסבך אותה עם היורש השחצן של אימפריה משפחתית.',
-        sources: [{ name: 'Prime Video', type: 'sub', region: 'IL', web_url: 'https://primevideo.com' }]
-    },
-    {
-        id: 3183250,
-        title: 'Bad Monkey',
-        year: 2024,
-        type: 'tv_series',
-        us_rating: 'TV-MA',
-        user_rating: 7.6,
-        poster: 'https://watchmode.com',
-        plot_overview: 'בלש לשעבר במיאמי שהפך למפקח מסעדות נגרר לחקירת רצח ושחיתות בדרום פלורידה ובאיי בהאמה.',
-        sources: [{ name: 'Apple TV+', type: 'sub', region: 'IL', web_url: 'https://apple.com' }]
-    },
-    {
-        id: 3179116,
-        title: 'Only Murders in the Building',
-        year: 2021,
-        type: 'tv_series',
-        us_rating: 'TV-MA',
-        user_rating: 8.2,
-        poster: 'https://watchmode.com',
-        plot_overview: 'שלושה שכנים זרים שחולקים אובססיה לפודקאסטים של פשע אמיתי מוצאים עצמם חוקרים רצח מסתורי בבניין היוקרה שלהם בניו יורק.',
-        sources: [{ name: 'Disney+', type: 'sub', region: 'IL', web_url: 'https://disneyplus.com' }]
     },
     {
         id: 1419130,
+        name: 'Inception',
         title: 'Inception',
         year: 2010,
         type: 'movie',
         us_rating: 'PG-13',
         user_rating: 8.8,
+        image_url: 'https://watchmode.com',
         poster: 'https://watchmode.com',
-        plot_overview: 'גנב מיומן החודר לתת-המודע של אנשים דרך חלומות מקבל משימה הפוכה: להשתיל רעיון במוחו של יורש תאגיד.',
+        il_sources: ['Netflix'],
+        genre_ids: [1, 14],
+        plot_overview: 'מומחה לחדירה לחלומות מקבל משימה להשתיל רעיון בתת-המודע של יורש תאגיד.',
         sources: [{ name: 'Netflix', type: 'sub', region: 'IL', web_url: 'https://netflix.com' }]
     },
     {
-        id: 1564142,
-        title: 'Interstellar',
-        year: 2014,
-        type: 'movie',
-        us_rating: 'PG-13',
-        user_rating: 8.7,
-        poster: 'https://watchmode.com',
-        plot_overview: 'צוות חוקרים יוצא למסע דרך חור תולעת בחלל בניסיון נואש למצוא בית חדש לאנושות על כדור ארץ גווע.',
-        sources: [{ name: 'Prime Video', type: 'sub', region: 'IL', web_url: 'https://primevideo.com' }]
-    },
-    {
         id: 1384781,
+        name: 'Spider-Man: Into the Spider-Verse',
         title: 'Spider-Man: Into the Spider-Verse',
         year: 2018,
         type: 'movie',
         us_rating: 'PG',
         user_rating: 8.4,
+        image_url: 'https://watchmode.com',
         poster: 'https://watchmode.com',
-        plot_overview: 'הנער מיילס מוראלס הופך לספיידרמן של המציאות שלו ונפגש עם גיבורי עכביש מיקומים מקבילים כדי להציל את כולם.',
+        il_sources: ['Netflix'],
+        genre_ids: [3, 8],
+        plot_overview: 'מיילס מוראלס הופך לספיידרמן ונפגש עם גיבורים מיקומים מקבילים.',
         sources: [{ name: 'Netflix', type: 'sub', region: 'IL', web_url: 'https://netflix.com' }]
     }
 ];
+
+app.get('/api/popular', async (req: express.Request, res: express.Response) => {
+    const ageGroup = String(req.query.ageGroup || 'all');
+    const cacheKey = `popular_titles_v3_${ageGroup}`;
+    const cached = getFromCache<any[]>(cacheKey);
+
+    if (cached && cached.length > 0) {
+        res.json(cached);
+        return;
+    }
+
+    try {
+        const moviesUrl = new URL('/v1/list-titles/', BASE_URL);
+        moviesUrl.searchParams.set('apiKey', API_KEY);
+        moviesUrl.searchParams.set('types', 'movie');
+        moviesUrl.searchParams.set('sort_by', 'popularity_desc');
+        moviesUrl.searchParams.set('limit', '8');
+
+        const seriesUrl = new URL('/v1/list-titles/', BASE_URL);
+        seriesUrl.searchParams.set('apiKey', API_KEY);
+        seriesUrl.searchParams.set('types', 'tv_series');
+        seriesUrl.searchParams.set('sort_by', 'popularity_desc');
+        seriesUrl.searchParams.set('limit', '8');
+
+        const [moviesRes, seriesRes] = await Promise.all([fetch(moviesUrl), fetch(seriesUrl)]);
+        const moviesData = await moviesRes.json();
+        const seriesData = await seriesRes.json();
+        const rawTitles = [...(moviesData.titles || []), ...(seriesData.titles || [])];
+
+        const enriched = await Promise.all(rawTitles.map((item: any) => enrichTitleWithPosterAndSources(item)));
+        const filtered = filterTitlesByAge(enriched, ageGroup);
+
+        if (filtered.length > 0) {
+            saveToCache(cacheKey, filtered);
+            res.json(filtered);
+            return;
+        }
+        const fallback = filterTitlesByAge(FALLBACK_POPULAR_TITLES, ageGroup);
+        res.json(fallback.length > 0 ? fallback : FALLBACK_POPULAR_TITLES);
+    } catch {
+        const fallback = filterTitlesByAge(FALLBACK_POPULAR_TITLES, ageGroup);
+        res.json(fallback.length > 0 ? fallback : FALLBACK_POPULAR_TITLES);
+    }
+});
+
+app.get('/api/title/:id', async (req: express.Request, res: express.Response) => {
+    const titleId = Number(req.params.id);
+    const cached = getFromCache<any>(`title_details:${titleId}`);
+    if (cached) {
+        res.json(cached);
+        return;
+    }
+    try {
+        const url = new URL(`/v1/title/${titleId}/details/`, BASE_URL);
+        url.searchParams.set('apiKey', API_KEY);
+        url.searchParams.set('append_to_response', 'sources');
+        const response = await fetch(url);
+        if (!response.ok) throw new Error('API limit');
+        const data = await response.json();
+        saveToCache(`title_details:${titleId}`, data);
+        res.json(data);
+    } catch {
+        const item = FALLBACK_POPULAR_TITLES.find((t) => t.id === titleId) || FALLBACK_POPULAR_TITLES[0];
+        res.json({ ...item, id: titleId });
+    }
+});
+
+app.get('/api/search', async (req: express.Request, res: express.Response) => {
+    const q = String(req.query.q || '').trim().toLowerCase();
+    const matches = FALLBACK_POPULAR_TITLES.filter((t) => t.name.toLowerCase().includes(q));
+    res.json(matches.length > 0 ? matches : FALLBACK_POPULAR_TITLES);
+});
+
 
 
 app.get('/api/popular', async (req: express.Request, res: express.Response) => {
@@ -952,7 +982,6 @@ app.post('/api/title-review', async (req: express.Request, res: express.Response
 }`;
 
         // 👇 והחלף את שורת המודלים בזו 👇
-        const modelsToTry = ['gemini-2.5-flash-lite', 'gemini-2.5-flash', 'gemini-3.5-flash-lite', 'gemini-4-hydrogen'];
 
 
 
