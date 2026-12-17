@@ -8,9 +8,7 @@ import {
     IconButton,
     Badge,
     Avatar,
-    Stack,
     Divider,
-    Chip,
 } from '@mui/material';
 import ForumIcon from '@mui/icons-material/Forum';
 import CloseIcon from '@mui/icons-material/Close';
@@ -101,7 +99,7 @@ export const LiveChatWidget: React.FC<LiveChatWidgetProps> = ({
     };
 
     return (
-        <Box sx={{ position: 'fixed', bottom: 24, left: 24, zIndex: 1300 }} dir="rtl">
+        <Box sx={{ position: 'fixed', bottom: 24, left: 24, zIndex: 9999 }} dir="rtl">
             {open ? (
                 <Paper
                     elevation={8}
@@ -125,12 +123,12 @@ export const LiveChatWidget: React.FC<LiveChatWidgetProps> = ({
                             justifyContent: 'space-between',
                         }}
                     >
-                        <Stack direction="row" spacing={1} alignItems="center">
+                        <Box sx={{ display: 'flex', flexDirection: 'row', gap: 1, alignItems: 'center' }}>
                             <ForumIcon fontSize="small" />
-                            <Typography variant="subtitle1" fontWeight="bold">
+                            <Typography variant="subtitle1" sx={{ fontWeight: 'bold' }}>
                                 {roomTitle}
                             </Typography>
-                        </Stack>
+                        </Box>
                         <IconButton size="small" color="inherit" onClick={() => setOpen(false)}>
                             <CloseIcon fontSize="small" />
                         </IconButton>
@@ -143,9 +141,9 @@ export const LiveChatWidget: React.FC<LiveChatWidgetProps> = ({
                                 אין עדיין הודעות בחדר. כתבו משהו על סרט או סדרה שאהבתם!
                             </Typography>
                         ) : (
-                            <Stack spacing={1.5}>
+                            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
                                 {messages.map((msg) => {
-                                    const isMe = user && msg.senderUid === user.uid;
+                                    const isMe = Boolean(user && msg.senderUid === user.uid);
                                     return (
                                         <Box
                                             key={msg.id}
@@ -155,14 +153,14 @@ export const LiveChatWidget: React.FC<LiveChatWidgetProps> = ({
                                                 alignItems: isMe ? 'flex-start' : 'flex-end',
                                             }}
                                         >
-                                            <Stack direction="row" spacing={0.5} alignItems="center" sx={{ mb: 0.3 }}>
+                                            <Box sx={{ display: 'flex', flexDirection: 'row', gap: 0.5, alignItems: 'center', mb: 0.3 }}>
                                                 <Avatar src={msg.senderPhoto} sx={{ width: 20, height: 20, fontSize: 11 }}>
                                                     {msg.senderName[0]}
                                                 </Avatar>
                                                 <Typography variant="caption" color="text.secondary">
                                                     {msg.senderName}
                                                 </Typography>
-                                            </Stack>
+                                            </Box>
                                             <Paper
                                                 sx={{
                                                     px: 1.5,
@@ -179,7 +177,7 @@ export const LiveChatWidget: React.FC<LiveChatWidgetProps> = ({
                                     );
                                 })}
                                 <div ref={bottomRef} />
-                            </Stack>
+                            </Box>
                         )}
                     </Box>
 
