@@ -10,6 +10,7 @@ import MovieChatBot from './components/MovieChatBot';
 import { AgeVerificationModal, AgeGroup } from './components/AgeVerificationModal';
 import ApiData from './ApiData';
 import { onAuthStateChanged, User } from 'firebase/auth';
+import LiveChatWidget from './components/LiveChatWidget';
 
 
 
@@ -83,6 +84,8 @@ function App() {
       </Routes>
 
       <MovieChatBot />
+      <LiveChatWidget user={user} />
+
       <Footer />
     </ThemeProvider>
   );
