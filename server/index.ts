@@ -172,8 +172,8 @@ app.get('/api/popular', async (req: express.Request, res: express.Response) => {
         const tData = await tRes.json();
 
 
-        const movies = (mData.results || []).slice(0, 12).map((m: any) => mapTmdbItem(m, 'movie'));
-        const series = (tData.results || []).slice(0, 12).map((s: any) => mapTmdbItem(s, 'tv_series'));
+        const movies = (mData.results || []).slice(0, 20).map((m: any) => mapTmdbItem(m, 'movie'));
+        const series = (tData.results || []).slice(0, 20).map((s: any) => mapTmdbItem(s, 'tv_series'));
 
         const combined = [...movies, ...series].filter((item) => item.image_url);
 
