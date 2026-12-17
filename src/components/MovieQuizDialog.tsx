@@ -1,0 +1,189 @@
+import React, { useEffect, useState } from 'react';
+import {
+    Dialog,
+    DialogTitle,
+    DialogContent,
+    DialogActions,
+    Button,
+    Typography,
+    Box,
+    CircularProgress,
+    Alert,
+    Paper,
+    LinearProgress,
+    Chip
+} from '@mui/material';
+import { API_BASE_URL } from '../config';
+
+interface QuizQuestion {
+    question: string;
+    options: string[];
+    correctIndex: number;
+    explanation: string;
+}
+
+interface MovieQuizDialogProps {
+    open: boolean;
+    onClose: () => void;
+}
+
+export default function MovieQuizDialog({ open, onClose }: MovieQuizDialogProps) {
+    const [questions, setQuestions] = useState<QuizQuestion[]>([]);
+    const [loading, setLoading] = useState(false);
+    const [error, setError] = useState<string | null>(null);
+    const [currentIdx, setCurrentIdx] = useState(0);
+    const [selectedOption, setSelectedOption] = useState<number | null>(null);
+    const [score, setScore] = useState(0);
+    const [finished, setFinished] = useState(false);
+    const [bestScore, setBestScore] = useState<number>(() => {
+        return Number(localStorage.getItem('movieQuizBestScore') || 0);
+    });
+
+    useEffect(() => {
+        if (!open) return;
+        const fetchQuiz = async () => {
+            setLoading(true);
+            setError(null);
+            setCurrentIdx(0);
+            setSelectedOption(null);
+            setScore(0);
+            setFinished(false);
+            try {
+                const res = await fetch(`${API_BASE_URL}/api/daily-quiz`);
+                if (!res.ok) throw new Error('שגיאה בטעינת החידון');
+                const data = await res.json();
+                setQuestions(data);
+            } catch (err: any) {
+                setError(err.message || 'שגיאה בחיבור לשרת');
+            } finally {
+                setLoading(false);
+            }
+        };
+        fetchQuiz();
+    }, [open]);
+
+    const handleAnswer = (idx: number) => {
+        if (selectedOption !== null) return;
+        setSelectedOption(idx);
+        if (idx === questions[currentIdx].correctIndex) {
+            setScore((prev) => prev + 1);
+        }
+    };
+
+    const handleNext = () => {
+        if (currentIdx + 1 < questions.length) {
+            setCurrentIdx((prev) => prev + 1);
+            setSelectedOption(null);
+        } else {
+            setFinished(true);
+            if (score > bestScore) {
+                setBestScore(score);
+                localStorage.setItem('movieQuizBestScore', String(score));
+            }
+        }
+    };
+
+    const currentQ = questions[currentIdx];
+
+    return (
+        <Dialog open={open} onClose={onClose} maxWidth="sm" fullWidth dir="rtl">
+            <DialogTitle sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontWeight: 'bold' }}>
+                <span>🎯 חידון הטריוויה היומי</span>
+                <Chip label={`🏆 שיא אישי: ${bestScore} / 5`} color="warning" size="small" />
+            </DialogTitle>
+
+            <DialogContent>
+                {loading && (
+                    <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', py: 4, gap: 1 }}>
+                        <CircularProgress color="error" />
+                        <Typography variant="body2" color="text.secondary">מכין עבורך את שאלות היום...</Typography>
+                    </Box>
+                )}
+
+                {error && <Alert severity="error">{error}</Alert>}
+
+                {!loading && !error && !finished && currentQ && (
+                    <Box>
+                        <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 1 }}>
+                            <Typography variant="caption" color="text.secondary">
+                                שאלה {currentIdx + 1} מתוך {questions.length}
+                            </Typography>
+                            <Typography variant="caption" sx={{ fontWeight: 'bold', color: 'green' }}>
+                                ניקוד: {score}
+                            </Typography>
+                        </Box>
+                        <LinearProgress
+                            variant="determinate"
+                            value={((currentIdx + 1) / questions.length) * 100}
+                            color="error"
+                            sx={{ mb: 2, height: 6, borderRadius: 3 }}
+                        />
+
+                        <Typography variant="h6" sx={{ fontWeight: 'bold', mb: 2 }}>
+                            {currentQ.question}
+                        </Typography>
+
+                        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.2 }}>
+                            {currentQ.options.map((opt, idx) => {
+                                let color: 'inherit' | 'success' | 'error' = 'inherit';
+                                let variant: 'outlined' | 'contained' = 'outlined';
+
+                                if (selectedOption !== null) {
+                                    if (idx === currentQ.correctIndex) {
+                                        color = 'success';
+                                        variant = 'contained';
+                                    } else if (idx === selectedOption) {
+                                        color = 'error';
+                                        variant = 'contained';
+                                    }
+                                }
+
+                                return (
+                                    <Button
+                                        key={idx}
+                                        variant={variant}
+                                        color={color}
+                                        fullWidth
+                                        onClick={() => handleAnswer(idx)}
+                                        sx={{ justifyContent: 'flex-start', textAlign: 'right', py: 1.2, fontWeight: 'bold' }}
+                                    >
+                                        {opt}
+                                    </Button>
+                                );
+                            })}
+                        </Box>
+
+                        {selectedOption !== null && (
+                            <Alert severity={selectedOption === currentQ.correctIndex ? 'success' : 'info'} sx={{ mt: 2 }}>
+                                {currentQ.explanation}
+                            </Alert>
+                        )}
+                    </Box>
+                )}
+
+                {finished && (
+                    <Paper variant="outlined" sx={{ p: 3, textAlign: 'center', borderRadius: 3 }}>
+                        <Typography variant="h4" sx={{ mb: 1 }}>
+                            {score >= 4 ? '🏆 אלוף הקולנוע!' : score >= 2 ? '👏 יפה מאוד!' : '🎬 פעם הבאה תפציץ!'}
+                        </Typography>
+                        <Typography variant="h6" sx={{ fontWeight: 'bold', mb: 1 }}>
+                            הציון שלך היום: {score} מתוך {questions.length}
+                        </Typography>
+                        <Typography variant="body2" color="text.secondary">
+                            חזור מחר לחידון יומי חדש עם שאלות טריות!
+                        </Typography>
+                    </Paper>
+                )}
+            </DialogContent>
+
+            <DialogActions sx={{ px: 3, pb: 2 }}>
+                <Button onClick={onClose} color="inherit">סגור</Button>
+                {!finished && selectedOption !== null && (
+                    <Button variant="contained" color="error" onClick={handleNext}>
+                        {currentIdx + 1 === questions.length ? 'סיים וצפה בתוצאה' : 'לשאלה הבאה'}
+                    </Button>
+                )}
+            </DialogActions>
+        </Dialog>
+    );
+}
