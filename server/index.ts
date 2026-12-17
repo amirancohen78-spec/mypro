@@ -119,21 +119,23 @@ app.use((req, res, next) => {
 });
 
 // 1. שליפת סרטים וסדרות פופולריים לעמוד הבית (כולל תגיות סטרימינג בישראל)
+const CDN_POSTER = 'https://watchmode.com';
+
 const FALLBACK_POPULAR_TITLES = [
     {
-        id: 3173903,
-        name: 'Stranger Things',
-        title: 'Stranger Things',
-        year: 2016,
-        type: 'tv_series',
-        us_rating: 'TV-14',
-        user_rating: 8.7,
-        image_url: 'https://watchmode.com',
-        poster: 'https://watchmode.com',
-        il_sources: ['Netflix'],
-        genre_ids: [7, 17],
-        plot_overview: 'היעלמות של נער בעיירה קטנה חושפת ניסויים סודיים וכוחות על-טבעיים.',
-        sources: [{ name: 'Netflix', type: 'sub', region: 'IL', web_url: 'https://netflix.com' }]
+        id: 1384781,
+        name: 'Spider-Man: Into the Spider-Verse',
+        title: 'Spider-Man: Into the Spider-Verse',
+        year: 2018,
+        type: 'movie',
+        us_rating: 'PG',
+        user_rating: 8.4,
+        image_url: CDN_POSTER + '01384781_poster_w342.jpg',
+        poster: CDN_POSTER + '01384781_poster_w342.jpg',
+        il_sources: new Array('Netflix'),
+        genre_ids: new Array(3, 8),
+        plot_overview: 'הנער מיילס מוראלס מקבל כוחות עכביש ונפגש עם גיבורים מיקומים מקבילים.',
+        sources: new Array({ name: 'Netflix', type: 'sub', region: 'IL', web_url: 'https://netflix.com' })
     },
     {
         id: 1419130,
@@ -143,29 +145,105 @@ const FALLBACK_POPULAR_TITLES = [
         type: 'movie',
         us_rating: 'PG-13',
         user_rating: 8.8,
-        image_url: 'https://watchmode.com',
-        poster: 'https://watchmode.com',
-        il_sources: ['Netflix'],
-        genre_ids: [1, 14],
-        plot_overview: 'מומחה לחדירה לחלומות מקבל משימה להשתיל רעיון בתת-המודע של יורש תאגיד.',
-        sources: [{ name: 'Netflix', type: 'sub', region: 'IL', web_url: 'https://netflix.com' }]
+        image_url: CDN_POSTER + '01419130_poster_w342.jpg',
+        poster: CDN_POSTER + '01419130_poster_w342.jpg',
+        il_sources: new Array('Netflix'),
+        genre_ids: new Array(1, 14),
+        plot_overview: 'מומחה לחדירה לחלומות מקבל משימה להשתיל רעיון במוחו של יורש תאגיד.',
+        sources: new Array({ name: 'Netflix', type: 'sub', region: 'IL', web_url: 'https://netflix.com' })
     },
     {
-        id: 1384781,
-        name: 'Spider-Man: Into the Spider-Verse',
-        title: 'Spider-Man: Into the Spider-Verse',
-        year: 2018,
+        id: 1564142,
+        name: 'Interstellar',
+        title: 'Interstellar',
+        year: 2014,
         type: 'movie',
-        us_rating: 'PG',
-        user_rating: 8.4,
-        image_url: 'https://watchmode.com',
-        poster: 'https://watchmode.com',
-        il_sources: ['Netflix'],
-        genre_ids: [3, 8],
-        plot_overview: 'מיילס מוראלס הופך לספיידרמן ונפגש עם גיבורים מיקומים מקבילים.',
-        sources: [{ name: 'Netflix', type: 'sub', region: 'IL', web_url: 'https://netflix.com' }]
+        us_rating: 'PG-13',
+        user_rating: 8.7,
+        image_url: CDN_POSTER + '01564142_poster_w342.jpg',
+        poster: CDN_POSTER + '01564142_poster_w342.jpg',
+        il_sources: new Array('Prime Video'),
+        genre_ids: new Array(14, 7),
+        plot_overview: 'משלחת חלל יוצאת דרך חור תולעת כדי למצוא כוכב חדש לאנושות.',
+        sources: new Array({ name: 'Prime Video', type: 'sub', region: 'IL', web_url: 'https://primevideo.com' })
+    },
+    {
+        id: 3173903,
+        name: 'Stranger Things',
+        title: 'Stranger Things',
+        year: 2016,
+        type: 'tv_series',
+        us_rating: 'TV-14',
+        user_rating: 8.7,
+        image_url: CDN_POSTER + '03173903_poster_w342.jpg',
+        poster: CDN_POSTER + '03173903_poster_w342.jpg',
+        il_sources: new Array('Netflix'),
+        genre_ids: new Array(7, 17),
+        plot_overview: 'היעלמות מסתורית בעיירה קטנה חושפת ניסויים סודיים וכוחות על-טבעיים.',
+        sources: new Array({ name: 'Netflix', type: 'sub', region: 'IL', web_url: 'https://netflix.com' })
+    },
+    {
+        id: 3102910,
+        name: 'Breaking Bad',
+        title: 'Breaking Bad',
+        year: 2008,
+        type: 'tv_series',
+        us_rating: 'TV-MA',
+        user_rating: 9.5,
+        image_url: CDN_POSTER + '03102910_poster_w342.jpg',
+        poster: CDN_POSTER + '03102910_poster_w342.jpg',
+        il_sources: new Array('Netflix'),
+        genre_ids: new Array(5, 7),
+        plot_overview: 'מורה לכימיה חובר לתלמיד לשעבר כדי להקים אימפריית פשע ולהבטיח את עתיד משפחתו.',
+        sources: new Array({ name: 'Netflix', type: 'sub', region: 'IL', web_url: 'https://netflix.com' })
+    },
+    {
+        id: 3222634,
+        name: 'Maxton Hall: The World Between Us',
+        title: 'Maxton Hall: The World Between Us',
+        year: 2024,
+        type: 'tv_series',
+        us_rating: 'TV-14',
+        user_rating: 7.7,
+        image_url: CDN_POSTER + '03222634_poster_w342.jpg',
+        poster: CDN_POSTER + '03222634_poster_w342.jpg',
+        il_sources: new Array('Prime Video'),
+        genre_ids: new Array(7, 15),
+        plot_overview: 'תלמידה מבריקה בבית ספר פרטי נחשפת בטעות לסוד שמסבך אותה עם היורש של אימפריה משפחתית.',
+        sources: new Array({ name: 'Prime Video', type: 'sub', region: 'IL', web_url: 'https://primevideo.com' })
+    },
+    {
+        id: 3183250,
+        name: 'Bad Monkey',
+        title: 'Bad Monkey',
+        year: 2024,
+        type: 'tv_series',
+        us_rating: 'TV-MA',
+        user_rating: 7.6,
+        image_url: CDN_POSTER + '03183250_poster_w342.jpg',
+        poster: CDN_POSTER + '03183250_poster_w342.jpg',
+        il_sources: new Array('Apple TV+'),
+        genre_ids: new Array(4, 5),
+        plot_overview: 'בלש לשעבר במיאמי נגרר לחקירת רצח ושחיתות בדרום פלורידה ובאיי בהאמה.',
+        sources: new Array({ name: 'Apple TV+', type: 'sub', region: 'IL', web_url: 'https://apple.com' })
+    },
+    {
+        id: 3179116,
+        name: 'Only Murders in the Building',
+        title: 'Only Murders in the Building',
+        year: 2021,
+        type: 'tv_series',
+        us_rating: 'TV-MA',
+        user_rating: 8.2,
+        image_url: CDN_POSTER + '03179116_poster_w342.jpg',
+        poster: CDN_POSTER + '03179116_poster_w342.jpg',
+        il_sources: new Array('Disney+'),
+        genre_ids: new Array(4, 13),
+        plot_overview: 'שלושה שכנים בעלי אובססיה לפודקאסטים של פשע חוקרים רצח מסתורי בבניין שלהם.',
+        sources: new Array({ name: 'Disney+', type: 'sub', region: 'IL', web_url: 'https://disneyplus.com' })
     }
 ];
+
 
 app.get('/api/popular', async (req: express.Request, res: express.Response) => {
     const ageGroup = String(req.query.ageGroup || 'all');
