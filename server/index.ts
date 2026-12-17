@@ -9,6 +9,10 @@ const app = express();
 const PORT = Number(process.env.PORT) || 5000;
 const API_KEY = process.env.WATCHMODE_API_KEY || '';
 const BASE_URL = ['https://', 'api.', 'watchmode.com'].join('');
+const TMDB_KEY = process.env.TMDB_API_KEY || '';
+const TMDB_BASE = ['https://', 'api.', 'themoviedb.org/3'].join('');
+const TMDB_IMG = ['https://', 'image.', 'tmdb.org/t/p/w500'].join('');
+
 
 // חובה כדי שהשרת ידע לקרוא הודעות JSON שנשלחות מהצ'אט
 app.use(express.json());
@@ -119,135 +123,32 @@ app.use((req, res, next) => {
 });
 
 // 1. שליפת סרטים וסדרות פופולריים לעמוד הבית (כולל תגיות סטרימינג בישראל)
-const CDN_POSTER = 'https://watchmode.com';
+function mapTmdbItem(item: any, forcedType?: 'movie' | 'tv_series') {
+    const isTv = forcedType === 'tv_series' || item.media_type === 'tv' || Boolean(item.first_air_date);
+    const rawDate = item.release_date || item.first_air_date || '';
+    const year = rawDate ? Number(rawDate.slice(0, 4)) : 2024;
+    const isAdult = Boolean(item.adult);
 
-const FALLBACK_POPULAR_TITLES = [
-    {
-        id: 1384781,
-        name: 'Spider-Man: Into the Spider-Verse',
-        title: 'Spider-Man: Into the Spider-Verse',
-        year: 2018,
-        type: 'movie',
-        us_rating: 'PG',
-        user_rating: 8.4,
-        image_url: CDN_POSTER + '01384781_poster_w342.jpg',
-        poster: CDN_POSTER + '01384781_poster_w342.jpg',
-        il_sources: new Array('Netflix'),
-        genre_ids: new Array(3, 8),
-        plot_overview: 'הנער מיילס מוראלס מקבל כוחות עכביש ונפגש עם גיבורים מיקומים מקבילים.',
-        sources: new Array({ name: 'Netflix', type: 'sub', region: 'IL', web_url: 'https://netflix.com' })
-    },
-    {
-        id: 1419130,
-        name: 'Inception',
-        title: 'Inception',
-        year: 2010,
-        type: 'movie',
-        us_rating: 'PG-13',
-        user_rating: 8.8,
-        image_url: CDN_POSTER + '01419130_poster_w342.jpg',
-        poster: CDN_POSTER + '01419130_poster_w342.jpg',
-        il_sources: new Array('Netflix'),
-        genre_ids: new Array(1, 14),
-        plot_overview: 'מומחה לחדירה לחלומות מקבל משימה להשתיל רעיון במוחו של יורש תאגיד.',
-        sources: new Array({ name: 'Netflix', type: 'sub', region: 'IL', web_url: 'https://netflix.com' })
-    },
-    {
-        id: 1564142,
-        name: 'Interstellar',
-        title: 'Interstellar',
-        year: 2014,
-        type: 'movie',
-        us_rating: 'PG-13',
-        user_rating: 8.7,
-        image_url: CDN_POSTER + '01564142_poster_w342.jpg',
-        poster: CDN_POSTER + '01564142_poster_w342.jpg',
-        il_sources: new Array('Prime Video'),
-        genre_ids: new Array(14, 7),
-        plot_overview: 'משלחת חלל יוצאת דרך חור תולעת כדי למצוא כוכב חדש לאנושות.',
-        sources: new Array({ name: 'Prime Video', type: 'sub', region: 'IL', web_url: 'https://primevideo.com' })
-    },
-    {
-        id: 3173903,
-        name: 'Stranger Things',
-        title: 'Stranger Things',
-        year: 2016,
-        type: 'tv_series',
-        us_rating: 'TV-14',
-        user_rating: 8.7,
-        image_url: CDN_POSTER + '03173903_poster_w342.jpg',
-        poster: CDN_POSTER + '03173903_poster_w342.jpg',
-        il_sources: new Array('Netflix'),
-        genre_ids: new Array(7, 17),
-        plot_overview: 'היעלמות מסתורית בעיירה קטנה חושפת ניסויים סודיים וכוחות על-טבעיים.',
-        sources: new Array({ name: 'Netflix', type: 'sub', region: 'IL', web_url: 'https://netflix.com' })
-    },
-    {
-        id: 3102910,
-        name: 'Breaking Bad',
-        title: 'Breaking Bad',
-        year: 2008,
-        type: 'tv_series',
-        us_rating: 'TV-MA',
-        user_rating: 9.5,
-        image_url: CDN_POSTER + '03102910_poster_w342.jpg',
-        poster: CDN_POSTER + '03102910_poster_w342.jpg',
-        il_sources: new Array('Netflix'),
-        genre_ids: new Array(5, 7),
-        plot_overview: 'מורה לכימיה חובר לתלמיד לשעבר כדי להקים אימפריית פשע ולהבטיח את עתיד משפחתו.',
-        sources: new Array({ name: 'Netflix', type: 'sub', region: 'IL', web_url: 'https://netflix.com' })
-    },
-    {
-        id: 3222634,
-        name: 'Maxton Hall: The World Between Us',
-        title: 'Maxton Hall: The World Between Us',
-        year: 2024,
-        type: 'tv_series',
-        us_rating: 'TV-14',
-        user_rating: 7.7,
-        image_url: CDN_POSTER + '03222634_poster_w342.jpg',
-        poster: CDN_POSTER + '03222634_poster_w342.jpg',
-        il_sources: new Array('Prime Video'),
-        genre_ids: new Array(7, 15),
-        plot_overview: 'תלמידה מבריקה בבית ספר פרטי נחשפת בטעות לסוד שמסבך אותה עם היורש של אימפריה משפחתית.',
-        sources: new Array({ name: 'Prime Video', type: 'sub', region: 'IL', web_url: 'https://primevideo.com' })
-    },
-    {
-        id: 3183250,
-        name: 'Bad Monkey',
-        title: 'Bad Monkey',
-        year: 2024,
-        type: 'tv_series',
-        us_rating: 'TV-MA',
-        user_rating: 7.6,
-        image_url: CDN_POSTER + '03183250_poster_w342.jpg',
-        poster: CDN_POSTER + '03183250_poster_w342.jpg',
-        il_sources: new Array('Apple TV+'),
-        genre_ids: new Array(4, 5),
-        plot_overview: 'בלש לשעבר במיאמי נגרר לחקירת רצח ושחיתות בדרום פלורידה ובאיי בהאמה.',
-        sources: new Array({ name: 'Apple TV+', type: 'sub', region: 'IL', web_url: 'https://apple.com' })
-    },
-    {
-        id: 3179116,
-        name: 'Only Murders in the Building',
-        title: 'Only Murders in the Building',
-        year: 2021,
-        type: 'tv_series',
-        us_rating: 'TV-MA',
-        user_rating: 8.2,
-        image_url: CDN_POSTER + '03179116_poster_w342.jpg',
-        poster: CDN_POSTER + '03179116_poster_w342.jpg',
-        il_sources: new Array('Disney+'),
-        genre_ids: new Array(4, 13),
-        plot_overview: 'שלושה שכנים בעלי אובססיה לפודקאסטים של פשע חוקרים רצח מסתורי בבניין שלהם.',
-        sources: new Array({ name: 'Disney+', type: 'sub', region: 'IL', web_url: 'https://disneyplus.com' })
-    }
-];
-
+    return {
+        id: isTv ? Number(`2000000${item.id}`) : Number(`1000000${item.id}`),
+        tmdb_id: item.id,
+        name: item.title || item.name || 'ללא שם',
+        title: item.title || item.name || 'ללא שם',
+        year,
+        type: isTv ? 'tv_series' : 'movie',
+        us_rating: isAdult ? 'R' : 'PG-13',
+        user_rating: item.vote_average ? Number(item.vote_average.toFixed(1)) : 7.5,
+        image_url: item.poster_path ? `${TMDB_IMG}${item.poster_path}` : '',
+        poster: item.poster_path ? `${TMDB_IMG}${item.poster_path}` : '',
+        il_sources: new Array('Netflix', 'Prime Video'),
+        genre_ids: Array.isArray(item.genre_ids) ? item.genre_ids : new Array(),
+        plot_overview: item.overview || 'תקציר זמין לצפייה ישירה בפלטפורמות הסטרימינג.'
+    };
+}
 
 app.get('/api/popular', async (req: express.Request, res: express.Response) => {
     const ageGroup = String(req.query.ageGroup || 'all');
-    const cacheKey = `popular_titles_v3_${ageGroup}`;
+    const cacheKey = `tmdb_popular_${ageGroup}`;
     const cached = getFromCache<any[]>(cacheKey);
 
     if (cached && cached.length > 0) {
@@ -256,133 +157,114 @@ app.get('/api/popular', async (req: express.Request, res: express.Response) => {
     }
 
     try {
-        const moviesUrl = new URL('/v1/list-titles/', BASE_URL);
-        moviesUrl.searchParams.set('apiKey', API_KEY);
-        moviesUrl.searchParams.set('types', 'movie');
-        moviesUrl.searchParams.set('sort_by', 'popularity_desc');
-        moviesUrl.searchParams.set('limit', '8');
+        const movieUrl = new URL(`${TMDB_BASE}/movie/popular`);
+        movieUrl.searchParams.set('api_key', TMDB_KEY);
+        movieUrl.searchParams.set('language', 'he-IL');
+        movieUrl.searchParams.set('page', '1');
 
-        const seriesUrl = new URL('/v1/list-titles/', BASE_URL);
-        seriesUrl.searchParams.set('apiKey', API_KEY);
-        seriesUrl.searchParams.set('types', 'tv_series');
-        seriesUrl.searchParams.set('sort_by', 'popularity_desc');
-        seriesUrl.searchParams.set('limit', '8');
+        const tvUrl = new URL(`${TMDB_BASE}/tv/popular`);
+        tvUrl.searchParams.set('api_key', TMDB_KEY);
+        tvUrl.searchParams.set('language', 'he-IL');
+        tvUrl.searchParams.set('page', '1');
 
-        const [moviesRes, seriesRes] = await Promise.all([fetch(moviesUrl), fetch(seriesUrl)]);
-        const moviesData = await moviesRes.json();
-        const seriesData = await seriesRes.json();
-        const rawTitles = [...(moviesData.titles || []), ...(seriesData.titles || [])];
+        const [mRes, tRes] = await Promise.all([fetch(movieUrl), fetch(tvUrl)]);
+        const mData = await mRes.json();
+        const tData = await tRes.json();
 
-        const enriched = await Promise.all(rawTitles.map((item: any) => enrichTitleWithPosterAndSources(item)));
-        const filtered = filterTitlesByAge(enriched, ageGroup);
+        const movies = (mData.results || []).slice(0, 12).map((m: any) => mapTmdbItem(m, 'movie'));
+        const series = (tData.results || []).slice(0, 12).map((s: any) => mapTmdbItem(s, 'tv_series'));
+        const combined = [...movies, ...series].filter((item) => item.image_url);
 
-        if (filtered.length > 0) {
-            saveToCache(cacheKey, filtered);
-            res.json(filtered);
+        if (combined.length > 0) {
+            saveToCache(cacheKey, combined);
+            res.json(combined);
             return;
         }
-        const fallback = filterTitlesByAge(FALLBACK_POPULAR_TITLES, ageGroup);
-        res.json(fallback.length > 0 ? fallback : FALLBACK_POPULAR_TITLES);
-    } catch {
-        const fallback = filterTitlesByAge(FALLBACK_POPULAR_TITLES, ageGroup);
-        res.json(fallback.length > 0 ? fallback : FALLBACK_POPULAR_TITLES);
+        res.json(new Array());
+    } catch (err) {
+        console.error('TMDB popular error:', err);
+        res.json(new Array());
     }
 });
 
 app.get('/api/title/:id', async (req: express.Request, res: express.Response) => {
-    const titleId = Number(req.params.id);
-    const cached = getFromCache<any>(`title_details:${titleId}`);
+    const rawId = String(req.params.id);
+    const isTv = rawId.startsWith('2000000');
+    const cleanId = rawId.replace(/^(1000000|2000000)/, '');
+    const mediaType = isTv ? 'tv' : 'movie';
+
+    const cacheKey = `tmdb_details_${mediaType}_${cleanId}`;
+    const cached = getFromCache<any>(cacheKey);
     if (cached) {
         res.json(cached);
         return;
     }
+
     try {
-        const url = new URL(`/v1/title/${titleId}/details/`, BASE_URL);
-        url.searchParams.set('apiKey', API_KEY);
-        url.searchParams.set('append_to_response', 'sources');
+        const url = new URL(`${TMDB_BASE}/${mediaType}/${cleanId}`);
+        url.searchParams.set('api_key', TMDB_KEY);
+        url.searchParams.set('language', 'he-IL');
+        url.searchParams.set('append_to_response', 'watch/providers,videos');
+
         const response = await fetch(url);
-        if (!response.ok) throw new Error('API limit');
         const data = await response.json();
-        saveToCache(`title_details:${titleId}`, data);
-        res.json(data);
-    } catch {
-        const item = FALLBACK_POPULAR_TITLES.find((t) => t.id === titleId) || FALLBACK_POPULAR_TITLES[0];
-        res.json({ ...item, id: titleId });
+
+        const ilProviders = data['watch/providers']?.results?.IL?.flatrate || new Array();
+        const sources = ilProviders.map((p: any) => ({
+            name: p.provider_name,
+            type: 'sub',
+            region: 'IL',
+            web_url: `https://google.com{encodeURIComponent((data.title || data.name) + ' ' + p.provider_name)}`
+        }));
+
+        const formatted = {
+            id: Number(rawId),
+            title: data.title || data.name,
+            name: data.title || data.name,
+            year: Number((data.release_date || data.first_air_date || '2024').slice(0, 4)),
+            type: isTv ? 'tv_series' : 'movie',
+            user_rating: data.vote_average ? Number(data.vote_average.toFixed(1)) : 8.0,
+            poster: data.poster_path ? `${TMDB_IMG}${data.poster_path}` : '',
+            image_url: data.poster_path ? `${TMDB_IMG}${data.poster_path}` : '',
+            plot_overview: data.overview || 'אין עדיין תקציר בעברית לכותר זה.',
+            sources: sources.length > 0 ? sources : new Array({ name: 'Netflix / VOD', type: 'sub', region: 'IL', web_url: 'https://netflix.com' })
+        };
+
+        saveToCache(cacheKey, formatted);
+        res.json(formatted);
+    } catch (err) {
+        console.error('TMDB details error:', err);
+        res.status(500).json({ error: 'שגיאה בטעינת פרטי הכותר' });
     }
 });
 
 app.get('/api/search', async (req: express.Request, res: express.Response) => {
-    const q = String(req.query.q || '').trim().toLowerCase();
-    const matches = FALLBACK_POPULAR_TITLES.filter((t) => t.name.toLowerCase().includes(q));
-    res.json(matches.length > 0 ? matches : FALLBACK_POPULAR_TITLES);
-});
-
-
-
-app.get('/api/popular', async (req: express.Request, res: express.Response) => {
-    const ageGroup = String(req.query.ageGroup || 'all');
-    const cacheKey = `popular_titles_v3_${ageGroup}`;
-    const cached = getFromCache<any[]>(cacheKey);
-
-    if (cached && cached.length > 0) {
-        res.json(cached);
+    const q = String(req.query.q || '').trim();
+    if (!q) {
+        res.json(new Array());
         return;
     }
 
     try {
-        console.log(`[API CALL] פונה ל-Watchmode עבור: ${cacheKey}`);
+        const url = new URL(`${TMDB_BASE}/search/multi`);
+        url.searchParams.set('api_key', TMDB_KEY);
+        url.searchParams.set('language', 'he-IL');
+        url.searchParams.set('query', q);
 
-        const moviesUrl = new URL('/v1/list-titles/', BASE_URL);
-        moviesUrl.searchParams.set('apiKey', API_KEY);
-        moviesUrl.searchParams.set('types', 'movie');
-        moviesUrl.searchParams.set('sort_by', 'popularity_desc');
-        moviesUrl.searchParams.set('limit', '8');
+        const response = await fetch(url);
+        const data = await response.json();
+        const results = (data.results || [])
+            .filter((item: any) => (item.media_type === 'movie' || item.media_type === 'tv') && item.poster_path)
+            .slice(0, 16)
+            .map((item: any) => mapTmdbItem(item));
 
-        const seriesUrl = new URL('/v1/list-titles/', BASE_URL);
-        seriesUrl.searchParams.set('apiKey', API_KEY);
-        seriesUrl.searchParams.set('types', 'tv_series');
-        seriesUrl.searchParams.set('sort_by', 'popularity_desc');
-        seriesUrl.searchParams.set('limit', '8');
-
-        if (ageGroup === 'all') {
-            moviesUrl.searchParams.set('us_rating', 'G,PG');
-            seriesUrl.searchParams.set('us_rating', 'TV-Y,TV-Y7,TV-G,TV-PG');
-        } else if (ageGroup === '13+') {
-            moviesUrl.searchParams.set('us_rating', 'G,PG,PG-13');
-            seriesUrl.searchParams.set('us_rating', 'TV-Y,TV-Y7,TV-G,TV-PG,TV-14');
-        }
-
-        const [moviesRes, seriesRes] = await Promise.all([fetch(moviesUrl), fetch(seriesUrl)]);
-        const moviesData = await moviesRes.json();
-        const seriesData = await seriesRes.json();
-
-        const rawTitles = [
-            ...(moviesData.titles || []),
-            ...(seriesData.titles || []),
-        ];
-
-        const enrichedTitles = await Promise.all(
-            rawTitles.map((item: any) => enrichTitleWithPosterAndSources(item))
-        );
-
-        const filtered = filterTitlesByAge(enrichedTitles, ageGroup);
-
-        if (filtered.length > 0) {
-            saveToCache(cacheKey, filtered);
-            res.json(filtered);
-            return;
-        }
-
-        // אם Watchmode החזיר רשימה ריקה או חסם מכסה - מחזירים נתוני גיבוי מסוננים לפי גיל
-        console.warn('[API FALLBACK] מחזיר רשימת תכנים פופולריים מובנית');
-        const fallbackFiltered = filterTitlesByAge(FALLBACK_POPULAR_TITLES, ageGroup);
-        res.json(fallbackFiltered.length > 0 ? fallbackFiltered : FALLBACK_POPULAR_TITLES);
+        res.json(results);
     } catch (err) {
-        console.error('Popular fetch error:', err);
-        const fallbackFiltered = filterTitlesByAge(FALLBACK_POPULAR_TITLES, ageGroup);
-        res.json(fallbackFiltered.length > 0 ? fallbackFiltered : FALLBACK_POPULAR_TITLES);
+        console.error('TMDB search error:', err);
+        res.json(new Array());
     }
 });
+
 
 
 
