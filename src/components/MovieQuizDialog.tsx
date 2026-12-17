@@ -27,10 +27,59 @@ interface MovieQuizDialogProps {
     onClose: () => void;
 }
 
+const FALLBACK_QUESTIONS: QuizQuestion[] = [
+    {
+        question: 'באיזו סדרה מפורסמת מופיעה העיירה הבדיונית הוקינס והעולם ההפוך (Upside Down)?',
+        options: ['דברים מוזרים (Stranger Things)', 'אפל (Dark)', 'האחרונים מבינינו (The Last of Us)', 'מר רובוט'],
+        correctIndex: 0,
+        explanation: 'העיירה הוקינס באינדיאנה היא המוקד של הסדרה "דברים מוזרים" מבית נטפליקס.'
+    },
+    {
+        question: 'מהו שמו של הכינוי של וולטר וייט בעולם הפשע בסדרה "שובר שורות"?',
+        options: ['הייזנברג', 'גאס פרינג', 'סול גודמן', 'סקיילר'],
+        correctIndex: 0,
+        explanation: 'וולטר וייט בחר בשם "הייזנברג" כמחווה לפיזיקאי הגרמני ורנר הייזנברג.'
+    },
+    {
+        question: 'איזה סרט זכה באוסקר לסרט הטוב ביותר והיה הסרט הראשון בשפה זרה שעשה זאת?',
+        options: ['פרזיטים (Parasite)', 'רומא', 'החיים יפים', 'נמר, דרקון'],
+        correctIndex: 0,
+        explanation: 'הסרט הדרום-קוריאני "פרזיטים" של בונג ג׳ון-הו עשה היסטוריה בטקס האוסקר של 2020.'
+    },
+    {
+        question: 'בסדרה "הלוטוס הלבן" (The White Lotus), היכן מתרחשת העונה השנייה?',
+        options: ['סיציליה, איטליה', 'מאווי, הוואי', 'תאילנד', 'יוון'],
+        correctIndex: 0,
+        explanation: 'העונה הראשונה צולמה בהוואי, והעונה השנייה עברה לאתר הנופש בסיציליה שבאיטליה.'
+    },
+    {
+        question: 'מי ביים את הסרטים "התחלה" (Inception), "בין כוכבים" ו"אופנהיימר"?',
+        options: ['כריסטופר נולאן', 'דני וילנב', 'קוונטין טרנטינו', 'מרטין סקורסזה'],
+        correctIndex: 0,
+        explanation: 'כריסטופר נולאן ידוע בסרטי מדע בדיוני ודרמה מורכבים וזכה באוסקר על "אופנהיימר".'
+    },
+    {
+        question: 'מהו המספר שעל החליפה של גיבור הסדרה "משחק הדיונון" (Squid Game)?',
+        options: ['456', '001', '218', '067'],
+        correctIndex: 0,
+        explanation: 'סונג גי-הון הוא המשתתף האחרון שנכנס למשחק ולכן קיבל את המספר 456.'
+    },
+    {
+        question: 'איזו סדרה עוקבת אחרי שף צעיר שחוזר לשיקגו לנהל את מסעדת הכריכים המשפחתית?',
+        options: ['הדוב (The Bear)', 'מאסטר שף', 'חברים', 'אטלנטה'],
+        correctIndex: 0,
+        explanation: '"הדוב" בכיכובו של ג׳רמי אלן וייט הפכה לאחת הסדרות המעוטרות ביותר בשנים האחרונות.'
+    }
+];
+
+function getRandomFallbackQuestions(count = 5): QuizQuestion[] {
+    const shuffled = [...FALLBACK_QUESTIONS].sort(() => Math.random() - 0.5);
+    return shuffled.slice(0, count);
+}
+
 export default function MovieQuizDialog({ open, onClose }: MovieQuizDialogProps) {
     const [questions, setQuestions] = useState<QuizQuestion[]>([]);
     const [loading, setLoading] = useState(false);
-    const [error, setError] = useState<string | null>(null);
     const [currentIdx, setCurrentIdx] = useState(0);
     const [selectedOption, setSelectedOption] = useState<number | null>(null);
     const [score, setScore] = useState(0);
@@ -43,18 +92,28 @@ export default function MovieQuizDialog({ open, onClose }: MovieQuizDialogProps)
         if (!open) return;
         const fetchQuiz = async () => {
             setLoading(true);
-            setError(null);
             setCurrentIdx(0);
             setSelectedOption(null);
             setScore(0);
             setFinished(false);
             try {
-                const res = await fetch(`${API_BASE_URL}/api/daily-quiz`);
-                if (!res.ok) throw new Error('שגיאה בטעינת החידון');
+                const controller = new AbortController();
+                const timeoutId = setTimeout(() => controller.abort(), 3000);
+
+                const res = await fetch(`${API_BASE_URL}/api/daily-quiz`, {
+                    signal: controller.signal
+                });
+                clearTimeout(timeoutId);
+
+                if (!res.ok) throw new Error('Server unavailable');
                 const data = await res.json();
-                setQuestions(data);
-            } catch (err: any) {
-                setError(err.message || 'שגיאה בחיבור לשרת');
+                if (Array.isArray(data) && data.length > 0) {
+                    setQuestions(data);
+                } else {
+                    setQuestions(getRandomFallbackQuestions(5));
+                }
+            } catch {
+                setQuestions(getRandomFallbackQuestions(5));
             } finally {
                 setLoading(false);
             }
@@ -100,9 +159,7 @@ export default function MovieQuizDialog({ open, onClose }: MovieQuizDialogProps)
                     </Box>
                 )}
 
-                {error && <Alert severity="error">{error}</Alert>}
-
-                {!loading && !error && !finished && currentQ && (
+                {!loading && !finished && currentQ && (
                     <Box>
                         <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 1 }}>
                             <Typography variant="caption" color="text.secondary">
