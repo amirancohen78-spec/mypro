@@ -213,13 +213,26 @@ function Homepage({ ageGroup, onOpenAgeModal }: HomepageProps) {
     ];
 
     const handleSurpriseMe = () => {
+        const TMDB_SURPRISE_IDS = new Array(
+            100000027205, 1000000157336, 1000000155, 1000000324857,
+            200000066732, 20000001396, 200000094997, 200000093405
+        );
+
         if (results.length > 0) {
-            const randomIndex = Math.floor(Math.random() * results.length);
-            setSurpriseTitleId(results[randomIndex].id);
-        } else {
-            const randomFallbackIndex = Math.floor(Math.random() * FALLBACK_SURPRISE_IDS.length);
-            setSurpriseTitleId(FALLBACK_SURPRISE_IDS[randomFallbackIndex]);
+            const candidates =
+                results.length > 1
+                    ? results.filter((item) => item.id !== surpriseTitleId)
+                    : results;
+            const randomIndex = Math.floor(Math.random() * candidates.length);
+            setSurpriseTitleId(candidates[randomIndex].id);
+            return;
         }
+
+        const fallbackCandidates = TMDB_SURPRISE_IDS.filter(
+            (id) => id !== surpriseTitleId
+        );
+        const randomFallbackIndex = Math.floor(Math.random() * fallbackCandidates.length);
+        setSurpriseTitleId(fallbackCandidates[randomFallbackIndex]);
     };
 
 
