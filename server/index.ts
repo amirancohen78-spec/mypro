@@ -145,6 +145,18 @@ function mapTmdbItem(item: any, forcedType?: 'movie' | 'tv_series') {
         plot_overview: item.overview || 'תקציר זמין לצפייה ישירה בפלטפורמות הסטרימינג.'
     };
 }
+function applyTmdbAgeParams(url: URL, ageGroup: string, isTv: boolean) {
+    url.searchParams.set('include_adult', 'false');
+    if (ageGroup === 'all') {
+        url.searchParams.set('certification_country', 'US');
+        url.searchParams.set('certification.lte', isTv ? 'TV-PG' : 'PG');
+        url.searchParams.set('without_genres', '27,53,80');
+    } else if (ageGroup === '13+') {
+        url.searchParams.set('certification_country', 'US');
+        url.searchParams.set('certification.lte', isTv ? 'TV-14' : 'PG-13');
+        url.searchParams.set('without_genres', '27');
+    }
+}
 
 app.get('/api/popular', async (req: express.Request, res: express.Response) => {
     const ageGroup = String(req.query.ageGroup || 'all');
@@ -157,15 +169,20 @@ app.get('/api/popular', async (req: express.Request, res: express.Response) => {
     }
 
     try {
-        const movieUrl = new URL(`${TMDB_BASE}/movie/popular`);
+        const movieUrl = new URL(`${TMDB_BASE}/discover/movie`);
         movieUrl.searchParams.set('api_key', TMDB_KEY);
         movieUrl.searchParams.set('language', 'he-IL');
+        movieUrl.searchParams.set('sort_by', 'popularity.desc');
         movieUrl.searchParams.set('page', '1');
+        applyTmdbAgeParams(movieUrl, ageGroup, false);
 
-        const tvUrl = new URL(`${TMDB_BASE}/tv/popular`);
+        const tvUrl = new URL(`${TMDB_BASE}/discover/tv`);
         tvUrl.searchParams.set('api_key', TMDB_KEY);
         tvUrl.searchParams.set('language', 'he-IL');
+        tvUrl.searchParams.set('sort_by', 'popularity.desc');
         tvUrl.searchParams.set('page', '1');
+        applyTmdbAgeParams(tvUrl, ageGroup, true);
+
 
         const [mRes, tRes] = await Promise.all([fetch(movieUrl), fetch(tvUrl)]);
         const mData = await mRes.json();
@@ -272,12 +289,22 @@ app.get('/api/search', async (req: express.Request, res: express.Response) => {
 
 
 // 4. סינון לפי ז'אנר ושירות סטרימינג בישראל (כולל תגיות סטרימינג)
+const WATCHMODE_TO_TMDB_GENRE: Record<string, string> = {
+    '1': '28', '2': '12', '3': '16', '4': '35', '5': '80',
+    '6': '99', '7': '18', '8': '10751', '9': '14', '10': '36',
+    '11': '27', '12': '10402', '13': '9648', '14': '878',
+    '15': '10749', '17': '53', '18': '10752', '19': '37'
+};
+
+const WATCHMODE_TO_TMDB_PROVIDER: Record<string, string> = {
+    '203': '8', '26': '119', '372': '337', '371': '350', '387': '1899'
+};
+
 app.get('/api/discover', async (req: express.Request, res: express.Response) => {
-    const genre = (req.query.genre as string) || '';
-    const source = (req.query.source as string) || '';
+    const genre = String(req.query.genre || '');
+    const source = String(req.query.source || '');
     const ageGroup = String(req.query.ageGroup || 'all');
 
-    // חסימה מיידית ברמת השרת אם מבקשים אימה (11) או מתח (17) מעבר לגיל המותר
     if (ageGroup === 'all' && (genre === '11' || genre === '17')) {
         res.json([]);
         return;
@@ -287,41 +314,48 @@ app.get('/api/discover', async (req: express.Request, res: express.Response) => 
         return;
     }
 
-    const cacheKey = `discover_v2:genre=${genre}:source=${source}`;
+    const cacheKey = `tmdb_discover:g=${genre}:s=${source}:a=${ageGroup}`;
     const cached = getFromCache<any[]>(cacheKey);
     if (cached) {
-        res.json(filterTitlesByAge(cached, ageGroup));
+        res.json(cached);
         return;
     }
 
     try {
-        console.log(`[API CALL] פונה ל-Watchmode עבור סינון: ${cacheKey}`);
+        const tmdbGenre = WATCHMODE_TO_TMDB_GENRE[genre] || genre;
+        const tmdbProvider = WATCHMODE_TO_TMDB_PROVIDER[source] || source;
 
-        const url = new URL('/v1/list-titles/', BASE_URL);
-        url.searchParams.set('apiKey', API_KEY);
-        url.searchParams.set('regions', 'IL');
-        url.searchParams.set('sort_by', 'popularity_desc');
-        url.searchParams.set('limit', '16');
+        const movieUrl = new URL(`${TMDB_BASE}/discover/movie`);
+        movieUrl.searchParams.set('api_key', TMDB_KEY);
+        movieUrl.searchParams.set('language', 'he-IL');
+        movieUrl.searchParams.set('sort_by', 'popularity.desc');
+        movieUrl.searchParams.set('watch_region', 'IL');
+        if (tmdbGenre) movieUrl.searchParams.set('with_genres', tmdbGenre);
+        if (tmdbProvider) movieUrl.searchParams.set('with_watch_providers', tmdbProvider);
+        applyTmdbAgeParams(movieUrl, ageGroup, false);
 
-        if (genre) url.searchParams.set('genres', genre);
-        if (source) url.searchParams.set('source_ids', source);
+        const tvUrl = new URL(`${TMDB_BASE}/discover/tv`);
+        tvUrl.searchParams.set('api_key', TMDB_KEY);
+        tvUrl.searchParams.set('language', 'he-IL');
+        tvUrl.searchParams.set('sort_by', 'popularity.desc');
+        tvUrl.searchParams.set('watch_region', 'IL');
+        if (tmdbGenre) tvUrl.searchParams.set('with_genres', tmdbGenre);
+        if (tmdbProvider) tvUrl.searchParams.set('with_watch_providers', tmdbProvider);
+        applyTmdbAgeParams(tvUrl, ageGroup, true);
 
-        const response = await fetch(url);
-        const data = await response.json();
-        const rawTitles = data.titles || [];
+        const [mRes, tRes] = await Promise.all([fetch(movieUrl), fetch(tvUrl)]);
+        const mData = await mRes.json();
+        const tData = await tRes.json();
 
-        const enrichedTitles = await Promise.all(
-            rawTitles.map((item: any) => enrichTitleWithPosterAndSources(item))
-        );
+        const movies = (mData.results || []).slice(0, 12).map((m: any) => mapTmdbItem(m, 'movie'));
+        const series = (tData.results || []).slice(0, 12).map((s: any) => mapTmdbItem(s, 'tv_series'));
+        const combined = [...movies, ...series].filter((item) => item.image_url);
 
-        if (enrichedTitles.length > 0) {
-            saveToCache(cacheKey, enrichedTitles);
-        }
-
-        res.json(filterTitlesByAge(enrichedTitles, ageGroup));
+        saveToCache(cacheKey, combined);
+        res.json(combined);
     } catch (err) {
-        console.error('Discover fetch error:', err);
-        res.status(500).json({ error: 'שגיאה בסינון התכנים' });
+        console.error('TMDB discover error:', err);
+        res.json([]);
     }
 });
 
@@ -865,18 +899,36 @@ app.post('/api/time-fit', async (req: express.Request, res: express.Response) =>
         return res.status(400).json({ error: 'יש לבחור מסגרת זמן' });
     }
 
-    const cacheKey = `time_fit_v1_${duration}`;
+    const cacheKey = `time_fit_tmdb_v2_${duration}`;
     const cached = getFromCache<any>(cacheKey);
     if (cached) {
-        console.log(`[CACHE HIT] מוגש מהזיכרון (0 קרדיטים): ${cacheKey}`);
         return res.json(cached);
     }
 
+    // פונקציית עזר לחיפוש כותר בודד ב-TMDB וקבלת פוסטר ו-ID תואם
+    async function findInTmdb(titleQuery: string) {
+        try {
+            const url = new URL(`${TMDB_BASE}/search/multi`);
+            url.searchParams.set('api_key', TMDB_KEY);
+            url.searchParams.set('language', 'he-IL');
+            url.searchParams.set('query', titleQuery);
+            const r = await fetch(url);
+            const d = await r.json();
+            const match = (d.results || []).find(
+                (i: any) => (i.media_type === 'movie' || i.media_type === 'tv') && i.poster_path
+            );
+            if (!match) return null;
+            return mapTmdbItem(match);
+        } catch {
+            return null;
+        }
+    }
+
     try {
-        console.log(`[AI CALL] מייצר המלצות לזמן פנוי: ${duration}`);
+        const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY || '' });
         const prompt = `למשתמש יש זמן פנוי של: "${duration}".
 המלץ על 4 סרטים קצרים/מלאים או פרקי סדרות שאורכם מתאים בול למסגרת הזמן הזו, וזמינים לרוב בסטרימינג בישראל.
-החזר JSON תקין בלבד בפורמט הבא:
+החזר JSON תקין בלבד (ללא סימני markdown) בפורמט הבא:
 {
   "durationTitle": "כותרת קצרה בעברית למסגרת הזמן",
   "items": [
@@ -889,29 +941,72 @@ app.post('/api/time-fit', async (req: express.Request, res: express.Response) =>
   ]
 }`;
 
-        const modelsToTry = ['gemini-4-hydrogen', 'gemini-3.5-flash-lite'];
-        let aiResponse: any = null;
-        for (const modelName of modelsToTry) {
-            try {
-                aiResponse = await ai.models.generateContent({
-                    model: modelName,
-                    contents: prompt,
-                    config: { responseMimeType: 'application/json' },
-                });
-                if (aiResponse?.text) break;
-            } catch { }
-        }
+        const response = await ai.models.generateContent({
+            model: 'gemini-2.5-flash',
+            contents: prompt,
+        });
 
-        const rawText = (aiResponse?.text || '{}').replace(/```json\s*/gi, '').replace(/```\s*/g, '').trim();
+        const rawText = (response.text || '').replace(/```json|```/g, '').trim();
         const parsed = JSON.parse(rawText);
 
-        memoryCache.set(cacheKey, { data: parsed, expiresAt: Date.now() + CACHE_TTL_MS });
-        res.json(parsed);
-    } catch (error: any) {
-        console.error('Time Fit Error:', error);
-        res.status(500).json({ error: 'שגיאה בשליפת המלצות לפי זמן' });
+        const enrichedItems = await Promise.all(
+            (parsed.items || []).map(async (item: any) => {
+                const tmdbData = await findInTmdb(item.title || item.hebrewTitle);
+                return {
+                    ...item,
+                    id: tmdbData?.id || 100000027205,
+                    poster: tmdbData?.poster || '',
+                    image_url: tmdbData?.image_url || '',
+                    year: tmdbData?.year || 2023,
+                    type: tmdbData?.type || 'movie',
+                };
+            })
+        );
+
+        const finalResult = {
+            durationTitle: parsed.durationTitle || `המלצות בול ל-${duration}`,
+            items: enrichedItems,
+        };
+
+        saveToCache(cacheKey, finalResult);
+        return res.json(finalResult);
+    } catch (err) {
+        console.warn('[TIME-FIT FALLBACK] מחזיר המלצות ישירות מ-TMDB לפי אורך זמן:', err);
+        // גיבוי מיידי מ-TMDB לפי אורך זמן בדקות (אם AI עמוס)
+        const isShort = duration.includes('30') || duration.includes('חצי') || duration.includes('פרק');
+        const url = new URL(`${TMDB_BASE}/${isShort ? 'discover/tv' : 'discover/movie'}`);
+        url.searchParams.set('api_key', TMDB_KEY);
+        url.searchParams.set('language', 'he-IL');
+        url.searchParams.set('sort_by', 'popularity.desc');
+        if (!isShort) {
+            url.searchParams.set('with_runtime.lte', duration.includes('90') || duration.includes('שעה וחצי') ? '95' : '115');
+            url.searchParams.set('with_runtime.gte', '70');
+        }
+
+        const fallbackRes = await fetch(url);
+        const fallbackData = await fallbackRes.json();
+        const items = (fallbackData.results || [])
+            .filter((i: any) => i.poster_path)
+            .slice(0, 4)
+            .map((i: any) => {
+                const mapped = mapTmdbItem(i, isShort ? 'tv_series' : 'movie');
+                return {
+                    ...mapped,
+                    hebrewTitle: mapped.name,
+                    runtime: isShort ? 'כ-25–40 דקות לפרק' : 'כשעה וחצי',
+                    pitch: mapped.plot_overview,
+                };
+            });
+
+        return res.json({
+            durationTitle: `המלצות שמתאימות בול ל-${duration}`,
+            items,
+        });
     }
 });
+
+
+const modelsToTry = ['gemini-4-hydrogen', 'gemini-3.5-flash-lite'];
 
 app.post('/api/title-review', async (req: express.Request, res: express.Response) => {
     const modelsToTry = ['gemini-2.5-flash-lite', 'gemini-2.5-flash', 'gemini-3.5-flash-lite', 'gemini-4-hydrogen'];
